@@ -1,0 +1,35 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# SQLite database - keep employee data private
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+
+# Uploaded gift photographs - keep private
+uploads/gifts/*
+!uploads/gifts/.gitkeep
+
+# Secrets and environment variables
+.env
+.env.*
+!.env.example
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# IDE files
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
