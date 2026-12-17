@@ -2,7 +2,7 @@
 import streamlit as st
 
 from database.db import initialize_database, get_connection
-from modules.auth.login import verify_password
+from modules.auth.login import verify_password, hash_password
 from modules.employees.employee_master import render_employee_master
 from modules.auth.user_management import render_user_management
 from modules.allocation.chit_allocation import render_chit_allocation
@@ -21,6 +21,49 @@ st.set_page_config(
 )
 
 initialize_database()
+
+
+def ensure_cloud_admin():
+    if "admin" not in st.secrets:
+        return
+
+    username = st.secrets["admin"]["username"].strip()
+    password = st.secrets["admin"]["password"]
+
+    with get_connection() as conn:
+        admin_role = conn.execute("""
+            SELECT role_id FROM roles
+            WHERE role_name = 'Admin'
+        """).fetchone()
+
+        if not admin_role:
+            return
+
+        existing_admin = conn.execute("""
+            SELECT user_id FROM users
+            WHERE role_id = ?
+        """, (admin_role["role_id"],)).fetchone()
+
+        if existing_admin:
+            return
+
+        conn.execute("""
+            INSERT INTO users (
+                employee_id,
+                username,
+                password_hash,
+                role_id
+            )
+            VALUES (NULL, ?, ?, ?)
+        """, (
+            username,
+            hash_password(password),
+            admin_role["role_id"]
+        ))
+
+
+ensure_cloud_admin()
+
 
 def load_css():
     from pathlib import Path
@@ -133,6 +176,7 @@ def show_employee_home(user):
         "Spread joy. Keep secrets. Make Christmas magical! ❤️"
     )
 
+
 def main():
     if "user" not in st.session_state:
         show_login()
@@ -178,7 +222,6 @@ def main():
             st.session_state.pop("user", None)
             st.rerun()
 
-    # ADMIN PAGES
     if user["role_name"] == "Admin":
 
         if page == "Dashboard":
@@ -196,7 +239,6 @@ def main():
         elif page == "Gift Monitoring":
             render_admin_gift_tracker()
 
-    # EMPLOYEE PAGES
     elif user["role_name"] == "Employee":
 
         if page == "Home":
